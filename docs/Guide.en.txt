@@ -1,0 +1,21 @@
+Diktovka for Windows
+
+Extract the ZIP to a writable folder and run Диктовка.exe. The app uses your default Windows microphone. It needs no cloud account. Keep cpu and models alongside the EXE. The optional cuda folder enables GPU acceleration. Launching the app a second time reveals the existing widget.
+
+1. Click the field where your words should go. To copy to the clipboard instead, click an empty part of the desktop.
+2. Click the microphone, speak and click the red square. Recording stops automatically at ten minutes. Very short samples and silence are discarded.
+3. Keep the original window and tab open. Release the mouse buttons and modifier keys when transcription finishes. Check your text before sending it.
+
+The app detects the spoken language for each recording. The target is the original language. A short phrase or a change of language during a recording can lead to incorrect words, transliteration or unintended translation. For best results start a new recording when switching languages. The interface follows the Windows display language. Russian locales get Russian, all other locales get English.
+
+“Inserted” means an editor signalled a change or handled a native insert. “Check text” means the input could not be confirmed. Verify the field before pasting again. “In history” means you can retrieve the full text with the arrow. “Password” and “No field” indicate a blocked or timed-out target check. No transcript is saved in those cases. Some custom and elevated editors cannot accept automatic paste.
+
+Click the arrow to open history. Click a card to copy the full text, or open its … menu. Delete, P (pin), U (unpin) and Esc apply only while the menu has focus. History keeps the last 20 ordinary dictations plus pinned items. Ordinary entries survive an app restart, but expire after Windows restarts. Clear all preserves pinned entries. Delete removes even a pinned entry.
+
+Drag to move. Right-click the widget or tray icon to manage dictation and window context, hide, show near the pointer, or exit. No global keyboard shortcut is assigned. Full-screen applications can temporarily hide the widget.
+
+Window context is off by default. When enabled it uses Windows accessibility data in the active window to collect terms once at the start of recording. Hints stay local. Filters for password fields, private windows and sensitive text cannot cover every app. Disable context before handling confidential information.
+
+Audio goes through memory and pipes to local Whisper. The widget does not save recordings. Under %LOCALAPPDATA%\KirDictation the app stores history.dat protected by Windows DPAPI for this user, history.boot, position.txt, context.txt and a rolling delivery.log of up to 40 diagnostic lines. Other software running under the same account may access this data. Clipboard history and sync services may retain text. Chromium paste temporarily uses the clipboard and attempts to restore its previous contents.
+
+Optional NVIDIA support requires a suitable GPU and driver. Close the app and run .\install-engine.ps1 -Destination . -Cuda from PowerShell in this folder. This downloads runtime archives to .cache and checks SHA-256. See THIRD_PARTY.md for license information. CPU recognition works without this step.
