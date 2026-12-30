@@ -173,6 +173,8 @@ internal sealed class Widget:Form {
     readonly ContextMenuStrip menu;
     readonly string posFile,contextFile;
     readonly ToolStripMenuItem contextItem;
+    readonly Startup startup=new Startup();
+    readonly ToolStripMenuItem startupItem=new ToolStripMenuItem();
     WindowVocabulary vocabulary;
     bool contextEnabled;
     HistoryPopup popup;
@@ -199,15 +201,11 @@ internal sealed class Widget:Form {
         ClientSize=new Size(Face.W,Face.H);Cursor=Cursors.Hand;
         menu=new ContextMenuStrip{ShowImageMargin=false,ShowCheckMargin=false,
             Renderer=new MenuPaint(),BackColor=Theme.Current.Background,ForeColor=Theme.Current.Text};
-        menu.Items.Add(Ui.Text("История диктовок","Dictation history"),null,delegate{Reveal();ShowHistory();});
-        menu.Items.Add(Ui.Text("Скопировать последнюю","Copy last dictation"),null,delegate{if(history.Items.Count>0)Copy(history.Items[0].Text);});
-        menu.Items.Add(Ui.Text("Отменить диктовку","Cancel dictation"),null,delegate{Cancel();});
-        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Ui.Text("Показать у курсора","Show at cursor"),null,delegate{
             CloseHistory();if(layer!=null)layer.ForgetOffset();
             Reveal();Location=Fit(new Point(Cursor.Position.X-Width/2,Cursor.Position.Y-Height/2));SavePlace();
         });
-        menu.Items.Add(Ui.Text("Скрыть виджет","Hide widget"),null,delegate{
+        var visibilityItem=menu.Items.Add(Ui.Text("Скрыть виджет","Hide widget"),null,delegate{
             if(Visible || fullscreenHidden){fullscreenHidden=false;CloseHistory();Hide();}
             else Reveal();
         });
@@ -215,14 +213,28 @@ internal sealed class Widget:Form {
         contextItem.ToolTipText=Ui.Text("При записи брать видимые слова и имена из активного окна для локальной расшифровки.","Use names and words visible in the active window to improve local transcription.");
         contextItem.Click+=delegate{ToggleContext();};
         menu.Items.Add(contextItem);
+        startupItem.ToolTipText=Ui.Text("Открывать виджет при входе в Windows.","Open the widget when you sign in to Windows.");
+        startupItem.Click+=delegate{
+            try{
+                bool enable=!startup.Enabled;
+                startup.Set(enable);
+                if(startup.Enabled!=enable)throw new IOException();
+            }catch{Alert(Ui.Text("Не удалось изменить автозапуск. Проверьте папку автозагрузки Windows.","Couldn't change startup. Check your Windows Startup folder."));}
+        };
+        menu.Items.Add(startupItem);
         menu.Items.Add(Ui.Text("Выход","Exit"),null,delegate{Close();});
         foreach(ToolStripItem item in menu.Items)if(item is ToolStripMenuItem)item.Padding=new Padding(8,5,8,5);
         menu.Opening+=delegate{
             contextItem.Text=contextEnabled?Ui.Text("Контекст окна · вкл.","Window context · On"):Ui.Text("Контекст окна · выкл.","Window context · Off");
             contextItem.Enabled=mic==null && job==null;
-            menu.Items[1].Enabled=history.Items.Count!=0;
-            menu.Items[2].Enabled=mic!=null || job!=null;
-            menu.Items[5].Enabled=mic==null && job==null;menu.Items[5].Text=(Visible || fullscreenHidden)?Ui.Text("Скрыть виджет","Hide widget"):Ui.Text("Показать виджет","Show widget");
+            try{
+                startupItem.Text=startup.Enabled?Ui.Text("Автозапуск · вкл.","Start with Windows · On"):Ui.Text("Автозапуск · выкл.","Start with Windows · Off");
+                startupItem.Enabled=true;
+            }catch{
+                startupItem.Text=Ui.Text("Автозапуск недоступен","Startup unavailable");
+                startupItem.Enabled=false;
+            }
+            visibilityItem.Enabled=mic==null && job==null;visibilityItem.Text=(Visible || fullscreenHidden)?Ui.Text("Скрыть виджет","Hide widget"):Ui.Text("Показать виджет","Show widget");
         };
         tray=new NotifyIcon{Icon=normal,Text=Ui.Text("Диктовка","Dictation"),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Left)Reveal();};
