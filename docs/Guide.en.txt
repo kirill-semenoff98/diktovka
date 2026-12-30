@@ -14,6 +14,8 @@ Click the arrow to open history. Click a card to copy the full text, or open its
 
 Drag to move. Right-click the widget or tray icon to manage dictation and window context, hide, show near the pointer, or exit. No global keyboard shortcut is assigned. Full-screen applications can temporarily hide the widget.
 
+Start with Windows is off by default. Right-click the widget or tray icon and select Start with Windows to add a Diktovka.lnk shortcut to your Windows account’s Startup folder. Select it again to remove the shortcut. Turn it off before moving or deleting the folder. Windows startup settings can separately block startup.
+
 Window context is off by default. When enabled it uses Windows accessibility data in the active window to collect terms once at the start of recording. Hints stay local. Filters for password fields, private windows and sensitive text cannot cover every app. Disable context before handling confidential information.
 
 Audio goes through memory and pipes to local Whisper. The widget does not save recordings. Under %LOCALAPPDATA%\KirDictation the app stores history.dat protected by Windows DPAPI for this user, history.boot, position.txt, context.txt and a rolling delivery.log of up to 40 diagnostic lines. Other software running under the same account may access this data. Clipboard history and sync services may retain text. Chromium paste temporarily uses the clipboard and attempts to restore its previous contents.
