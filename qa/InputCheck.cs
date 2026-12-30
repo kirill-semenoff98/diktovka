@@ -72,7 +72,22 @@ class InputCheck {
             p.Close();
         }
     }
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr CreateDesktop(string name,IntPtr device,IntPtr mode,uint flags,uint access,IntPtr security);
+    [DllImport("user32.dll")] static extern IntPtr GetThreadDesktop(uint id);
+    [DllImport("user32.dll")] static extern bool SetThreadDesktop(IntPtr desktop);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr handle,int index,System.Text.StringBuilder buffer,int bytes,out int needed);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     static void Test(){
+        // Bind before WinForms or STA initialisation. A separate window station
+        // suppresses IsWindowVisible even for correctly shown windows.
+        var fixture="DictationInput"+Guid.NewGuid().ToString("N");
+        IntPtr desktop=CreateDesktop(fixture,IntPtr.Zero,IntPtr.Zero,0,0x1ff,IntPtr.Zero);
+        Check(desktop!=IntPtr.Zero && SetThreadDesktop(desktop),"bind isolated desktop");
+        int needed;
+        var name=new System.Text.StringBuilder(256);
+        Check(GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,name,512,out needed) &&
+              name.ToString()==fixture,"worker desktop isolation");
+        Console.WriteLine("Verified private desktop.");
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         Application.EnableVisualStyles();
         Console.WriteLine("scale 1, wheel lines "+SystemInformation.MouseWheelScrollLines);
@@ -102,7 +117,7 @@ class InputCheck {
                         Console.WriteLine("opening="+typeof(HistoryPopup).GetField("opening",binding).GetValue(p)+" disposed="+p.IsDisposed+" syncing="+typeof(HistoryPopup).GetField("syncing",binding).GetValue(p));
                         Check(!(bool)typeof(HistoryPopup).GetField("opening",binding).GetValue(p),"opening settled");
                         // WM_MOUSEMOVE would arm native TrackMouseEvent and synthesize
-                        // a leave, since this isolated station has no physical mouse.
+                        // a leave, since this isolated desktop has no physical mouse.
                         move.Invoke(p,new object[]{new MouseEventArgs(MouseButtons.None,0,185,130,0)});
                         var wait=Stopwatch.StartNew();
                         while(!p.IsDisposed && !(bool)typeof(HistoryPopup).GetField("tip",binding).GetValue(p) && wait.ElapsedMilliseconds<1800)Pump(10);
@@ -140,14 +155,14 @@ class InputCheck {
                 }
             }
         }
-        Console.WriteLine("OK private noninteractive station, 6 open/wheel/down/up/close cycles, no activation, no visible desktop access");
+        Console.WriteLine("OK private desktop, 6 open/wheel/down/up/close cycles, no activation, no visible desktop access");
     }
     static int Main(){
         try{
-            ClipboardCheck.Isolate();
+
             Exception fault=null;
             var thread=new Thread(new ThreadStart(delegate{try{Test();}catch(Exception e){fault=e;}}));
-            thread.SetApartmentState(ApartmentState.STA);thread.Start();
+            thread.Start();
             if(!thread.Join(15000))return 3;
             if(fault!=null)throw new Exception("Test failed",fault);
             return 0;

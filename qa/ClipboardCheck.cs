@@ -19,6 +19,7 @@ internal static class ClipboardCheck {
     [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags,UIntPtr size);
     [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr p);
     [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsClipboardFormatAvailable(uint format);
     static IntPtr owner;
     static uint extra;
     static void Check(bool ok,string detail){if(!ok)throw new Exception(detail+" "+new Win32Exception().Message);}
@@ -52,7 +53,7 @@ internal static class ClipboardCheck {
         try{
             Isolate();
             owner=CreateWindowEx(0,"STATIC","",0,0,0,0,0,(IntPtr)(-3),IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
-            Check(owner!=IntPtr.Zero,"owner");extra=RegisterClipboardFormat("DictationSynthetic");
+            Check(owner!=IntPtr.Zero,"owner");extra=RegisterClipboardFormat(FixtureName);
             Check(Is(13,null),"clean");
             for(int i=0;i<4;i++){
                 string initial=i==0?null:"Было №"+i;
@@ -69,9 +70,10 @@ internal static class ClipboardCheck {
                 Check(Is(13,i==3?"другое":initial) && Is(extra,i==2?"synthetic":null),"restore");
                 Console.WriteLine("OK private fixture "+i+" restore="+lease.Restored);
             }
+            Set("fixture",true);
             Exception failure=null;
             var sta=new System.Threading.Thread(new System.Threading.ThreadStart(delegate{
-                try{System.Windows.Forms.Clipboard.SetDataObject("Скопировано из истории",true,6,40);}
+                try{Check(IsClipboardFormatAvailable(extra),"private clipboard marker");System.Windows.Forms.Clipboard.SetDataObject("Скопировано из истории",true,6,40);}
                 catch(Exception e){failure=e;}
             }));
             sta.SetApartmentState(System.Threading.ApartmentState.STA);

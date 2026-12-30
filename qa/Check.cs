@@ -38,6 +38,24 @@ internal static class Check {
                 var check=new History(directory);Expect(!check.Error && check.Items.Count==20 && check.Items.Last().Text=="Фраза 6","history reopened in a second process");return 0;
             }
             Directory.CreateDirectory(directory);
+            // Exercise real shell links in disposable storage, never the Windows Startup folder.
+            var links=Path.Combine(directory,"startup-test");
+            var login=new Startup(links,Application.ExecutablePath);
+            Expect(!login.Enabled && !Directory.Exists(links),"startup opt-in only");
+            login.Set(true);
+            Expect(login.Enabled && Directory.GetFiles(links).Length==1,"create and verify shortcut");
+            var moved=new Startup(links,Path.Combine(directory,"Диктовка.exe"));
+            File.Copy(Application.ExecutablePath,Path.Combine(directory,"Диктовка.exe"),true);
+            Expect(!moved.Enabled,"different executable path");
+            moved.Set(true);
+            Expect(moved.Enabled && !login.Enabled,"update moved application");
+            moved.Set(false);
+            Expect(!moved.Enabled && Directory.GetFiles(links).Length==0,"remove own shortcut");
+            string conflict=Path.Combine(links,"Diktovka.lnk");
+            File.WriteAllText(conflict,"unrelated");
+            bool refused=false;
+            try{login.Set(true);}catch{refused=true;}
+            Expect(refused && File.ReadAllText(conflict)=="unrelated","preserve foreign shortcut");
             Console.WriteLine("WinMM input devices "+Microphone.waveInGetNumDevs());
             if(args.Contains("device"))Expect(Microphone.SupportsInput(),"default input accepts 16kHz mono via format query");
             Expect(!Recognition.Audible(new byte[32000]),"silence discarded");

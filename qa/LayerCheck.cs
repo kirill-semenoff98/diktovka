@@ -104,6 +104,13 @@ internal class LayerCheck {
         using(var w=new Widget(Path.Combine(Environment.CurrentDirectory,"synthetic-widget"))){
             w.Location=new Point(350,550);w.Show();Pump(100);
             Check(Program.Ready.WaitOne(0),"ready");
+            var menu=(ContextMenuStrip)Field(w,"menu");
+            typeof(ContextMenuStrip).GetMethod("OnOpening",BindingFlags.NonPublic|BindingFlags.Instance)
+                .Invoke(menu,new object[]{new System.ComponentModel.CancelEventArgs()});
+            Check(menu.Items.Count==5 && menu.Items[1].Text==Ui.Text("Скрыть виджет","Hide widget")
+                && menu.Items[2]==Field(w,"contextItem") && menu.Items[3]==Field(w,"startupItem")
+                && menu.Items[4].Text==Ui.Text("Выход","Exit"),"compact menu and startup position");
+            Console.WriteLine("OK five commands, startup immediately after window context");
             var timer=(System.Windows.Forms.Timer)Field(w,"timer");
             var original=w.Bounds;
             Invoke(w,"OnMouseDown",new MouseEventArgs(MouseButtons.Left,1,25,25,0));
